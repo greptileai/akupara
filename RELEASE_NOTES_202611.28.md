@@ -29,7 +29,10 @@ features:
   feature_flags:
     effort-levels: true
     pr-detail-page: true
+    pr-chat-enabled: true
 ```
+
+`pr-detail-page` enables the review UI. `pr-chat-enabled` enables pull request chat there. Deployments already on `202611.28` should add `pr-chat-enabled: true` to the existing feature flags and roll the stack again; the container image tag stays `202611.28`.
 
 Ensure the LLM proxy can call `gpt-6.1-sol` and `gpt-6-luna`. The bundled proxy configuration includes these routes. Existing namespace routing overrides take precedence over the fleet default.
 

@@ -25,10 +25,10 @@ Set these on the worker.
 ```bash
 REVIEW_WORKFLOW_ROUTING_ENABLED=true
 DEFAULT_NATIVE_ROUTING_POLICY=review-v5.4-no-diagrams@1
-FEATURE_FLAGS_JSON='{"effort-levels":true,"pr-detail-page":true}'
+FEATURE_FLAGS_JSON='{"effort-levels":true,"pr-detail-page":true,"pr-chat-enabled":true}'
 ```
 
-`FEATURE_FLAGS_JSON` is shared by every Greptile container. With `effort-levels` set to `true`, Base, Plus, and Apex are available. Set `effort-levels` to `false` to disable Plus and Apex for the whole instance. Every review then runs at Base, which limits inference cost.
+`FEATURE_FLAGS_JSON` is shared by every Greptile container. With `effort-levels` set to `true`, Base, Plus, and Apex are available. Set `effort-levels` to `false` to disable Plus and Apex for the whole instance. Every review then runs at Base, which limits inference cost. Set `pr-detail-page` and `pr-chat-enabled` to `true` to enable the review UI and pull request chat.
 
 Set `DEFAULT_NATIVE_ROUTING_POLICY` to `v5.2-tiers@2` when the deployment does not have access to `gpt-6.1-sol` yet. Docker Compose and the Helm chart ship `review-v5.4-no-diagrams@1`. This policy requires `gpt-6.1-sol` and `gpt-6-luna` through the LLM proxy.
 
@@ -44,6 +44,7 @@ features:
   feature_flags:
     effort-levels: true
     pr-detail-page: true
+    pr-chat-enabled: true
 ```
 
 | Policy | `DEFAULT_NATIVE_ROUTING_POLICY` |

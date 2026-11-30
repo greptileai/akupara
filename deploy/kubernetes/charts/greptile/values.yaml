@@ -149,6 +149,7 @@ features:
   feature_flags:
     effort-levels: true
     pr-detail-page: true
+    pr-chat-enabled: true
 
 env:
   shared:

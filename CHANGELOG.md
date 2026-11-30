@@ -12,6 +12,7 @@
 - Update the Akupara scripts to persist the installation ID and usage-export checkpoints across service restarts, and wire self-hosted license configuration.
 - Default review routing to `review-v5.4-no-diagrams@1`, requiring `gpt-6.1-sol` and `gpt-6-luna` through the LLM proxy.
 - Require additional GitHub App permissions and installation-owner approval to use the new review UI's repository actions; see the [upgrade guide](docs/operations/upgrade.md).
+- Enable pull request chat in the new review UI by setting the `pr-chat-enabled` feature flag to `true`.
 - Disable email verification by default for self-hosted auth v2 deployments without email delivery.
 
 ### Deprecated
