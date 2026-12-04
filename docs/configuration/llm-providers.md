@@ -79,6 +79,27 @@ router_settings:
     "gpt-5.5": "gpt-5.2"
 ```
 
+## OpenAI memory learning
+
+The bundled `memory-learning` route uses Claude Sonnet 4.6. If your OpenAI account has access to GPT-6.1 Terra, you can replace that entry in `model_list` with the following configuration.
+
+```yaml
+- model_name: memory-learning
+  litellm_params:
+    model: openai/gpt-6.1-terra
+    api_base: "os.environ/OPENAI_BASE_URL"
+    api_key: "os.environ/OPENAI_API_KEY"
+    timeout: 300
+    allowed_openai_params: [reasoning_effort]
+    additional_drop_params: [temperature, top_p, top_logprobs, logprobs]
+  model_info:
+    mode: responses
+    supports_reasoning: true
+    supports_function_calling: true
+    supports_vision: true
+    supports_response_schema: true
+```
+
 ## Debugging LLM calls
 
 All provider calls go through `greptile-llmproxy`. When reviews fail with model errors, inspect that service first. See [Troubleshooting](../operations/troubleshooting.md).
