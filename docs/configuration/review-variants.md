@@ -68,7 +68,7 @@ features:
 
 | `model_name` | Hosted alias | Upstream |
 | --- | --- | --- |
-| `post-review-gate` | `post-review-gate` → `gpt-6-luna-sampling` | `openai/gpt-6-luna` via Responses. For Anthropic, set the alias to `claude-haiku-4-5-20251001`. |
+| `post-review-gate` | `post-review-gate` → `gpt-6-luna-sampling` | `openai/gpt-6-luna` via Responses. For the Claude API, set the alias to `claude-haiku-5-5`. |
 
 ```yaml
 model_group_alias:
