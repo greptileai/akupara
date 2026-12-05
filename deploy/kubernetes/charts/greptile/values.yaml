@@ -271,6 +271,7 @@ authV2:
 secrets:
   mode: native
   name: ""
+  extra: {}
   native:
     # Required for all on-prem deployments. Obtain your license key from Greptile.
     GREPTILE_LICENSE: ""
@@ -664,6 +665,20 @@ components:
       IDP_ENABLED: "{{ .Values.saml.idpEnabled }}"
     envFromConfigMap: []
     envFromSecret: []
+    useSharedSecret: false
+    secretEnv:
+      - DATABASE_URL
+      - DB_URL
+      - WEBHOOK_SECRET
+    secretEnvMap:
+      DB_ENCRYPTION_KEY: JACKSON_DB_ENCRYPTION_KEY
+      JACKSON_API_KEYS: AUTH_BOXYHQ_API_KEY
+      SAML_AUDIENCE: AUTH_BOXYHQ_SAML_ID
+      CLIENT_SECRET_VERIFIER: AUTH_BOXYHQ_SAML_SECRET
+      NEXTAUTH_ADMIN_CREDENTIALS: JACKSON_ADMIN_CREDENTIALS
+      NEXTAUTH_SECRET: JWT_SECRET
+      PUBLIC_KEY: JACKSON_PUBLIC_KEY
+      PRIVATE_KEY: JACKSON_PRIVATE_KEY
     volumes: []
     volumeMounts: []
 

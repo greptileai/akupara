@@ -12,9 +12,6 @@ metadata:
     {{- include "greptile.labels" $ | nindent 4 }}
     app.kubernetes.io/component: {{ $name }}
 data:
-  SERVICE_NAME: {{ $name | quote }}
-  {{- range $k, $v := $component.componentEnv }}
-  {{ $k }}: {{ tpl ($v | toString) $ | quote }}
-  {{- end }}
+  {{- include "greptile.componentEnv" (dict "root" $ "name" $name "component" $component) | nindent 2 }}
 {{- end }}
 {{- end }}

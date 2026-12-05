@@ -26,6 +26,7 @@ spec:
       annotations:
         # Config is read at boot; roll the pod when it changes.
         checksum/hydra-config: {{ include (print .Template.BasePath "/configmap-hydra-config.yaml") . | sha256sum }}
+        checksum/shared-secret: {{ include "greptile.sharedSecretChecksum" . }}
         {{- with .Values.global.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
