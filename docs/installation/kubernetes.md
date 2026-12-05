@@ -112,6 +112,11 @@ Always required (llmproxy):
 - `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `AZURE_OPENAI_API_KEY`
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
 
+Required when `saml.enabled` and `components.jackson.enabled`:
+- `DATABASE_URL`, `DB_URL`, `WEBHOOK_SECRET`, `JWT_SECRET`
+- `JACKSON_DB_ENCRYPTION_KEY`, `AUTH_BOXYHQ_API_KEY`, `AUTH_BOXYHQ_SAML_ID`, `AUTH_BOXYHQ_SAML_SECRET`
+- `JACKSON_ADMIN_CREDENTIALS`, `JACKSON_PUBLIC_KEY`, `JACKSON_PRIVATE_KEY`
+
 Required when `pgbouncer.enabled` (the default):
 - `DB_PASSWORD`
 
@@ -123,6 +128,12 @@ Required when `o11y.enabled`:
 - `GF_SECURITY_ADMIN_PASSWORD`
 
 The remaining app secrets are consumed via `envFrom` (whole-secret) and so are not required at container start, but the app needs them: `DATABASE_URL`, `VECTOR_DB_URL`, `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY`, `WEB_TRIGGER_SECRET`, `WEBHOOK_SECRET`, `HATCHET_CLIENT_TOKEN`, the `GITHUB_*` / `AUTH_GITHUB_*` keys, and `SMTP_PASSWORD`.
+
+To give one component secrets of its own, set `components.<name>.secrets`. The chart writes them to a Secret named `<release>-<name>-secrets` that only that component loads. To pass a shared Secret key to a component, list it in `components.<name>.secretEnv`. To pass it under a different variable name, map the variable to the key in `components.<name>.secretEnvMap`. Jackson reads `AUTH_BOXYHQ_SAML_SECRET` as `CLIENT_SECRET_VERIFIER` this way.
+
+In native mode, `secrets.extra` adds your own keys to the shared Secret. Rendering fails if one of them is a key the chart already sets. `helm uninstall` leaves this Secret in place.
+
+On `helm upgrade`, a pod restarts when an env or secret value it gets from your Helm values changes. The llmproxy pod also restarts when you edit `files/llmproxy-config.yaml`. Pods don't restart for ConfigMaps and Secrets the chart doesn't render: those in `envFromConfigMap` and `envFromSecret`, and the values in your external secret store. Restart the pods yourself after changing them.
 
 ### Worker sandboxing
 

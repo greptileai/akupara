@@ -17,10 +17,11 @@ spec:
       labels:
         {{- include "greptile.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: pgbouncer
-      {{- with .Values.global.podAnnotations }}
       annotations:
+        {{- with .Values.global.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
+        checksum/shared-secret: {{ include "greptile.sharedSecretChecksum" . }}
     spec:
       serviceAccountName: {{ include "greptile.serviceAccountName" . }}
       {{- if .Values.global.imagePullSecrets }}

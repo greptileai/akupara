@@ -17,6 +17,7 @@
       "required": ["mode"],
       "properties": {
         "mode": { "type": "string", "enum": ["native", "external"] },
+        "extra": { "type": "object", "additionalProperties": { "type": "string" } },
         "native": {
           "type": "object",
           "properties": {
