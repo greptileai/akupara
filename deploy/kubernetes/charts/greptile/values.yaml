@@ -142,6 +142,10 @@ o11y:
     requests:
       cpu: 250m
       memory: 2Gi
+  # Extra Grafana env. If running Greptile without internet, set:
+  #   GF_PLUGINS_PREINSTALL_DISABLED: "true"
+  #   GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
+  extraEnv: {}
 
 features:
   # Static on-prem feature flags. Values must be booleans.
