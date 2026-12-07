@@ -115,7 +115,7 @@ router_settings:
     "api-chat-completion": "gpt-5.4-nano"
     "addressed-judge": "gpt-6-luna"
     "acknowledged-judge": "gpt-6-luna"
-    "comment-analytics": "gpt-6-luna"
+    "comment-analytics": "gpt-5.6-luna"
     "comment-classifier": "gpt-6-luna-sampling"
     "post-review-gate": "gpt-6-luna-sampling"
     "rule-optimization": "gpt-6-luna-sampling"
