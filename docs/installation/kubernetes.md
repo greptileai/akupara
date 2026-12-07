@@ -149,9 +149,9 @@ To use managed Postgres instead of the bundled chart, disable `postgres` and set
 
 ### Redis
 
-The chart runs Valkey, a Redis-compatible server, on `redis.port` (default `6379`). Add server flags with `redis.extraArgs`, for example `["--maxmemory", "1gb"]`. Valkey requires a password. Leave `secrets.native.REDIS_PASSWORD` empty and the chart generates one on install and keeps it across upgrades.
+The chart runs Valkey, a Redis-compatible server, on `redis.port` (default `6379`). Add server flags with `redis.extraArgs`, for example `["--maxmemory", "1gb"]`. Valkey requires a password. In native mode, leave `secrets.native.REDIS_PASSWORD` empty and the chart generates one on install and keeps it across upgrades.
 
-To use an existing Redis instead of the bundled one, set `redis.external.host` and `redis.port`, plus `redis.external.tls` and `secrets.native.REDIS_PASSWORD` if it needs them.
+To use an existing Redis instead of the bundled one, set `redis.external.host` and `redis.port`, plus `redis.external.tls` if it needs TLS. If it requires a password, set `secrets.native.REDIS_PASSWORD` in native mode. With `secrets.mode: external`, map `REDIS_PASSWORD` through `secrets.external.data` instead.
 
 ### Observability (optional)
 
