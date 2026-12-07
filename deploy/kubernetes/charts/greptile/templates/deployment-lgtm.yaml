@@ -24,7 +24,9 @@ spec:
         {{- with .Values.global.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-        checksum/shared-secret: {{ include "greptile.sharedSecretChecksum" . }}
+        {{- with include "greptile.sharedSecretChecksum" . }}
+        checksum/shared-secret: {{ . }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "greptile.serviceAccountName" . }}
       {{- if .Values.global.imagePullSecrets }}

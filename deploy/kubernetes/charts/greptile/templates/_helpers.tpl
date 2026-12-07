@@ -118,8 +118,6 @@ SERVICE_NAME: {{ .name | quote }}
 {{- $_ := unset $data $key -}}
 {{- end -}}
 {{- toYaml $data | sha256sum -}}
-{{- else -}}
-{{- include (print .Template.BasePath "/externalsecret.yaml") . | sha256sum -}}
 {{- end -}}
 {{- end -}}
 

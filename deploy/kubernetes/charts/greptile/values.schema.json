@@ -211,6 +211,14 @@
             "type": "object",
             "additionalProperties": { "type": "string" }
           },
+          "secrets": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "secretEnvMap": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
           "securityContext": {
             "type": "object"
           },

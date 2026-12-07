@@ -14,6 +14,11 @@
 {{- fail (printf "components.%s environment variable %s appears in both secretEnv and secretEnvMap" $name $envName) }}
 {{- end }}
 {{- end }}
+{{- range $envName := concat ($component.secretEnv | default list) (keys ($component.secretEnvMap | default dict)) }}
+{{- if hasKey ($component.secrets | default dict) $envName }}
+{{- fail (printf "components.%s environment variable %s appears in both secrets and secretEnv or secretEnvMap" $name $envName) }}
+{{- end }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -47,7 +52,7 @@ spec:
         {{- if $component.secrets }}
         checksum/secrets: {{ toYaml $component.secrets | sha256sum }}
         {{- end }}
-        {{- if or (ne $component.useSharedSecret false) $component.secretEnv $component.secretEnvMap }}
+        {{- if and $sharedSecretChecksum (or (ne $component.useSharedSecret false) $component.secretEnv $component.secretEnvMap) }}
         checksum/shared-secret: {{ $sharedSecretChecksum }}
         {{- end }}
         {{- if eq $name "llmproxy" }}
@@ -132,14 +137,16 @@ spec:
             - name: REDIS_USE_TLS
               value: {{ $.Values.redis.external.tls | quote }}
             {{- range $envName, $secretKey := $component.secretEnvMap }}
+            {{- if and (ne $envName "GREPTILE_INSTANCE_ID") (not (and $hasReleaseTag (eq $envName "GREPTILE_TAG"))) (not (hasKey ($component.extraEnv | default dict) $envName)) }}
             - name: {{ $envName }}
               valueFrom:
                 secretKeyRef:
                   name: {{ include "greptile.secretName" $ }}
                   key: {{ $secretKey }}
             {{- end }}
+            {{- end }}
             {{- range $secretKey := $component.secretEnv }}
-            {{- if and (ne $secretKey "GREPTILE_INSTANCE_ID") (not (and $hasReleaseTag (eq $secretKey "GREPTILE_TAG"))) }}
+            {{- if and (ne $secretKey "GREPTILE_INSTANCE_ID") (not (and $hasReleaseTag (eq $secretKey "GREPTILE_TAG"))) (not (hasKey ($component.extraEnv | default dict) $secretKey)) }}
             - name: {{ $secretKey }}
               valueFrom:
                 secretKeyRef:
