@@ -4,6 +4,21 @@ model_list:
         model: anthropic/claude-*
         api_base: "os.environ/ANTHROPIC_BASE_URL"
         api_key: "os.environ/ANTHROPIC_API_KEY"
+    # This route keeps temperature for callers that use Luna without reasoning.
+    - model_name: gpt-6-luna-sampling
+      litellm_params:
+        model: openai/gpt-6-luna
+        api_base: "os.environ/OPENAI_BASE_URL"
+        api_key: "os.environ/OPENAI_API_KEY"
+        reasoning_effort: none
+        allowed_openai_params: [reasoning_effort, temperature]
+        additional_drop_params: [top_p, top_logprobs, logprobs]
+      model_info:
+        mode: responses
+        supports_reasoning: true
+        supports_function_calling: true
+        supports_vision: true
+        supports_response_schema: true
     # Longer than gpt-*, so gpt-6-sol, gpt-6.1-sol, and gpt-6-luna keep reasoning
     # effort, service_tier, and Responses API mode. Other GPT models stay on gpt-*.
     - model_name: gpt-6*
@@ -42,9 +57,10 @@ model_list:
         model: openai/text-embedding-*
         api_base: "os.environ/OPENAI_BASE_URL"
         api_key: "os.environ/OPENAI_API_KEY"
+    # For an OpenAI memory-learning route, see docs/configuration/llm-providers.md.
     - model_name: memory-learning
       litellm_params:
-        model: anthropic/claude-sonnet-4-6 # could also be gpt-5.6-terra
+        model: anthropic/claude-sonnet-4-6
         api_base: "os.environ/ANTHROPIC_BASE_URL"
         api_key: "os.environ/ANTHROPIC_API_KEY"
         timeout: 300
@@ -66,7 +82,7 @@ model_list:
     #     aws_secret_access_key: "os.environ/AWS_SECRET_ACCESS_KEY"
     #     aws_region_name: "os.environ/AWS_REGION_NAME"
     # Example of Azure OpenAI models
-    # - model_name: summarizer-pool
+    # - model_name: azure-gpt-example
     #   litellm_params:
     #     model: azure/gpt-*
     #     api_base: "os.environ/AZURE_OPENAI_BASE_URL"
@@ -95,13 +111,15 @@ batch_settings:
 router_settings:
   routing_strategy: simple-shuffle # Literal["simple-shuffle", "least-busy", "usage-based-routing","latency-based-routing"]
   model_group_alias:
+    # Compatibility for older self-hosted application images.
     "api-chat-completion": "gpt-5.4-nano"
-    "addressed-judge": "gpt-5.6-luna"
+    "addressed-judge": "gpt-6-luna"
     "acknowledged-judge": "gpt-6-luna"
     "comment-analytics": "gpt-5.6-luna"
-    "comment-classifier": "gpt-5.4-nano"
-    "post-review-gate": "gpt-5.4-nano"
-    "rule-optimization": "gpt-5.4-nano"
+    "comment-classifier": "gpt-6-luna-sampling"
+    "post-review-gate": "gpt-6-luna-sampling"
+    "rule-optimization": "gpt-6-luna-sampling"
+    "severity-reclassifier": "gpt-6-luna-sampling"
     "memory-embeddings": "text-embedding-3-small"
     "weekly-digest": "claude-haiku-4-5-20251001"
     "first-week-stats": "claude-haiku-4-5-20251001"

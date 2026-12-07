@@ -68,16 +68,16 @@ features:
 
 | `model_name` | Hosted alias | Upstream |
 | --- | --- | --- |
-| `post-review-gate` | `post-review-gate` → `gpt-5.4-nano` | `gpt-*` → OpenAI. Alternatively: `claude-haiku` → `claude-haiku-4-5-20251001` |
+| `post-review-gate` | `post-review-gate` → `gpt-6-luna-sampling` | `openai/gpt-6-luna` via Responses. For the Claude API, set the alias to `claude-haiku-5-5`. |
 
 ```yaml
 model_group_alias:
   review: claude-sonnet-4-6
   # optional, later reviews only
-  post-review-gate: gpt-5.4-nano
+  post-review-gate: gpt-6-luna-sampling
 ```
 
-`claude-sonnet-4-6` still needs a `model_list` route, such as the `claude-*` wildcard or a Bedrock model id.
+`claude-sonnet-4-6` still needs a `model_list` route, such as the `claude-*` wildcard or a Bedrock model id. The bundled `gpt-6-luna-sampling` entry defaults to `reasoning_effort: none` so the gate can send temperature.
 
 ## LiteLLM: OpenAI policies
 
