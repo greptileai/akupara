@@ -117,7 +117,9 @@ redis:
   image:
     repository: valkey/valkey
     tag: "8.1-alpine"
-  # Point at an existing instance (port 6379) instead of deploying one.
+  port: 6379
+  extraArgs: []
+  # Point at an existing instance on redis.port instead of deploying one.
   external:
     host: ""
     # Set true when the external instance terminates TLS.
@@ -303,6 +305,8 @@ secrets:
     JACKSON_PUBLIC_KEY: ""
     JACKSON_PRIVATE_KEY: ""
     GF_SECURITY_ADMIN_PASSWORD: ""
+    # Generated for bundled Redis when empty.
+    REDIS_PASSWORD: ""
   external:
     secretStoreRef:
       name: ""

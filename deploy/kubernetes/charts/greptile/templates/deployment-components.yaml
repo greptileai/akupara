@@ -133,7 +133,7 @@ spec:
             - name: REDIS_HOST
               value: {{ include "greptile.redisHost" $ | quote }}
             - name: REDIS_PORT
-              value: "6379"
+              value: {{ $.Values.redis.port | quote }}
             - name: REDIS_USE_TLS
               value: {{ $.Values.redis.external.tls | quote }}
             {{- range $envName, $secretKey := $component.secretEnvMap }}
