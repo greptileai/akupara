@@ -177,6 +177,8 @@ env:
     HEADLESS_REVIEW_ENABLED: "{{ .Values.appConfig.headlessReviewEnabled }}"
     AUTO_APPROVE_ENABLED: "{{ .Values.appConfig.autoApproveEnabled }}"
     APPROVAL_RISK_ENABLED: "{{ .Values.appConfig.approvalRiskEnabled }}"
+    CUSTOM_MCP_ENABLED: "true"
+    IDE_MCP_ENABLED: "true"
     AUTH_MIGRATION_ENABLED: "{{ .Values.authV2.enabled }}"
     GREPTILE_AUTH_V2_URL: "{{ .Values.network.authUrl }}"
     HYDRA_ISSUER_URL: "{{ .Values.network.authUrl }}"
@@ -345,6 +347,8 @@ components:
       BILLING: "false"
       ANALYTICS: "false"
       PYLON_ENABLED: "false"
+      # Custom MCP connections use API keys by default; set to "oauth" for OAuth.
+      CUSTOM_MCP_AUTH_METHOD: "apikey"
       GITHUB_ENTERPRISE_ENABLED: "{{ .Values.github.enterpriseEnabled }}"
       GITEA_ENABLED: "{{ .Values.gitea.enabled }}"
       LINEAR_ENABLED: "{{ .Values.integrations.linearEnabled }}"
