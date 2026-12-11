@@ -199,7 +199,7 @@ spec:
                 {{- fail "the jobs-state mount is chart-managed; remove it from components.jobs.volumeMounts" }}
               {{- end }}
             {{- end }}
-            {{- if $.Values.storage.jobsState.enabled }}
+            {{- if ne $.Values.storage.jobsState.enabled false }}
               {{- $renderedVolumes = append $renderedVolumes (dict "name" "jobs-state" "persistentVolumeClaim" (dict "claimName" (include "greptile.jobsStatePvcName" $))) }}
             {{- else }}
               {{- $renderedVolumes = append $renderedVolumes (dict "name" "jobs-state" "emptyDir" (dict)) }}
