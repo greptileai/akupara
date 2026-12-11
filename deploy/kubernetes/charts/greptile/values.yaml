@@ -93,6 +93,8 @@ pgbouncer:
 
 storage:
   jobsState:
+    # false mounts an emptyDir instead; usage export checkpoints reset when the jobs pod restarts.
+    enabled: true
     size: 128Mi
     storageClass: ""
     accessModes:
@@ -100,6 +102,8 @@ storage:
     existingClaim: ""
   sharedWorkdir:
     enabled: true
+    # PVC name; defaults to <fullname>-shared-workdir. Set it to keep a PVC this release already created under another name.
+    name: ""
     size: 1Ti
     storageClass: ""
     accessModes:

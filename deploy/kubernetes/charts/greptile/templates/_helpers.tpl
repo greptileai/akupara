@@ -135,7 +135,7 @@ SERVICE_NAME: {{ .name | quote }}
 {{- end -}}
 
 {{- define "greptile.sharedPvcName" -}}
-{{- printf "%s-shared-workdir" (include "greptile.fullname" .) -}}
+{{- default (printf "%s-shared-workdir" (include "greptile.fullname" .)) .Values.storage.sharedWorkdir.name -}}
 {{- end -}}
 
 {{- define "greptile.knowledgeBasePvcName" -}}
@@ -201,7 +201,7 @@ true
 
 {{- define "greptile.databaseHost" -}}
 {{- if .Values.postgres.enabled -}}
-{{ printf "%s-postgres" (include "greptile.fullname" .) }}
+{{ include "postgresql.v1.primary.fullname" .Subcharts.postgres }}
 {{- else -}}
 {{ .Values.externalDatabase.host }}
 {{- end -}}

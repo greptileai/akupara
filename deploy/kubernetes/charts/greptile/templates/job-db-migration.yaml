@@ -48,7 +48,7 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with $.Values.global.affinity }}
+      {{- with default $.Values.global.affinity $.Values.migrations.db.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}

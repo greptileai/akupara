@@ -1,4 +1,4 @@
-{{- if and .Values.components.jobs.enabled (not .Values.storage.jobsState.existingClaim) }}
+{{- if and .Values.components.jobs.enabled .Values.storage.jobsState.enabled (not .Values.storage.jobsState.existingClaim) }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
