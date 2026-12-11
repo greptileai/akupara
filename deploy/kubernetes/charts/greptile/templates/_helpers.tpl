@@ -99,13 +99,21 @@ SERVICE_NAME: {{ .name | quote }}
   JACKSON_PRIVATE_KEY: {{ .Values.secrets.native.JACKSON_PRIVATE_KEY | quote }}
 
   GF_SECURITY_ADMIN_PASSWORD: {{ .Values.secrets.native.GF_SECURITY_ADMIN_PASSWORD | quote }}
+
+  {{- $existing := lookup "v1" "Secret" .Release.Namespace (include "greptile.secretName" .) }}
+  {{- $redisPassword := .Values.secrets.native.REDIS_PASSWORD }}
+  {{- if not (or $redisPassword .Values.redis.external.host) }}
+  {{- if and $existing (index $existing.data "REDIS_PASSWORD") }}{{- $redisPassword = index $existing.data "REDIS_PASSWORD" | b64dec }}{{- else }}{{- $redisPassword = randAlphaNum 32 }}{{- end }}
+  {{- end }}
+  {{- with $redisPassword }}
+  REDIS_PASSWORD: {{ . | quote }}
+  {{- end }}
 {{- if .Values.authV2.enabled }}
 
-  {{- $authExisting := (lookup "v1" "Secret" .Release.Namespace (include "greptile.secretName" .)) }}
   # Generated on first install, preserved across upgrades (HYDRA_WEB_CLIENT_SECRET must stay stable).
   {{- range $key := list "CSRF_SECRET" "HYDRA_SYSTEM_SECRET" "HYDRA_WEB_CLIENT_SECRET" "HYDRA_TOKEN_HOOK_SECRET" }}
   {{- $val := "" }}
-  {{- if and $authExisting (index $authExisting.data $key) }}{{- $val = index $authExisting.data $key | b64dec }}{{- else }}{{- $val = randAlphaNum 32 }}{{- end }}
+  {{- if and $existing (index $existing.data $key) }}{{- $val = index $existing.data $key | b64dec }}{{- else }}{{- $val = randAlphaNum 32 }}{{- end }}
   {{ $key }}: {{ $val | quote }}
   {{- end }}
 {{- end }}
@@ -117,6 +125,7 @@ SERVICE_NAME: {{ .name | quote }}
 {{- range $key := list "CSRF_SECRET" "HYDRA_SYSTEM_SECRET" "HYDRA_WEB_CLIENT_SECRET" "HYDRA_TOKEN_HOOK_SECRET" -}}
 {{- $_ := unset $data $key -}}
 {{- end -}}
+{{- $_ := set $data "REDIS_PASSWORD" .Values.secrets.native.REDIS_PASSWORD -}}
 {{- toYaml $data | sha256sum -}}
 {{- end -}}
 {{- end -}}
@@ -155,10 +164,6 @@ true
 
 {{- define "greptile.redisHost" -}}
 {{- .Values.redis.external.host | default (include "greptile.redisName" .) -}}
-{{- end -}}
-
-{{- define "greptile.redisUrl" -}}
-{{- printf "%s:6379" (include "greptile.redisHost" .) -}}
 {{- end -}}
 
 {{- define "greptile.componentName" -}}

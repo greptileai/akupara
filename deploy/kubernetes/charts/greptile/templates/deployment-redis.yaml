@@ -17,10 +17,13 @@ spec:
       labels:
         {{- include "greptile.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: redis
-      {{- with .Values.global.podAnnotations }}
       annotations:
+        {{- with .Values.global.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
+        {{- with include "greptile.sharedSecretChecksum" . }}
+        checksum/shared-secret: {{ . }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "greptile.serviceAccountName" . }}
       {{- if .Values.global.imagePullSecrets }}
@@ -47,22 +50,39 @@ spec:
         - name: redis
           image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
           imagePullPolicy: {{ .Values.global.pullPolicy | default "IfNotPresent" }}
+          args:
+            - valkey-server
+            - --port
+            - {{ .Values.redis.port | quote }}
+            - --requirepass
+            - "$(REDIS_PASSWORD)"
+            {{- range .Values.redis.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
           {{- with .Values.global.containerSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           ports:
             - name: redis
-              containerPort: 6379
+              containerPort: {{ .Values.redis.port }}
               protocol: TCP
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "greptile.secretName" . }}
+                  key: REDIS_PASSWORD
+            - name: REDISCLI_AUTH
+              value: "$(REDIS_PASSWORD)"
           livenessProbe:
             exec:
-              command: ["valkey-cli", "ping"]
+              command: ["valkey-cli", "-p", {{ .Values.redis.port | quote }}, "ping"]
             initialDelaySeconds: 5
             periodSeconds: 10
           readinessProbe:
             exec:
-              command: ["valkey-cli", "ping"]
+              command: ["valkey-cli", "-p", {{ .Values.redis.port | quote }}, "ping"]
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:
@@ -82,6 +102,6 @@ spec:
     app.kubernetes.io/component: redis
   ports:
     - name: redis
-      port: 6379
+      port: {{ .Values.redis.port }}
       targetPort: redis
 {{- end }}

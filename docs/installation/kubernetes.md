@@ -127,6 +127,9 @@ Required when `authV2.enabled` (the default):
 Required when `o11y.enabled`:
 - `GF_SECURITY_ADMIN_PASSWORD`
 
+Required when `redis.external.host` is empty (the default):
+- `REDIS_PASSWORD`
+
 The remaining app secrets are consumed via `envFrom` (whole-secret) and so are not required at container start, but the app needs them: `DATABASE_URL`, `VECTOR_DB_URL`, `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY`, `WEB_TRIGGER_SECRET`, `WEBHOOK_SECRET`, `HATCHET_CLIENT_TOKEN`, the `GITHUB_*` / `AUTH_GITHUB_*` keys, and `SMTP_PASSWORD`.
 
 To give one component secrets of its own, set `components.<name>.secrets`. The chart writes them to a Secret named `<release>-<name>-secrets` that only that component loads. To pass a shared Secret key to a component, list it in `components.<name>.secretEnv`. To pass it under a different variable name, map the variable to the key in `components.<name>.secretEnvMap`. Jackson reads `AUTH_BOXYHQ_SAML_SECRET` as `CLIENT_SECRET_VERIFIER` this way. Rendering fails if a key in `components.<name>.secrets` is also in that component's `secretEnv` or `secretEnvMap`.
@@ -143,6 +146,12 @@ The `worker` deployment runs privileged with `SYS_ADMIN` and a `/sys/fs/cgroup` 
 The chart includes PgBouncer with transaction pooling and basic timeout protections, plus a Postgres `idle_in_transaction_session_timeout` of `5min`. These are sensible defaults for fresh installs; they do not replace backups, monitoring, or capacity planning.
 
 To use managed Postgres instead of the bundled chart, disable `postgres` and set `externalDatabase.*` in values.
+
+### Redis
+
+The chart runs Valkey, a Redis-compatible server, on `redis.port` (default `6379`). Add server flags with `redis.extraArgs`, for example `["--maxmemory", "1gb"]`. Valkey requires a password. In native mode, leave `secrets.native.REDIS_PASSWORD` empty and the chart generates one on install and keeps it across upgrades.
+
+To use an existing Redis instead of the bundled one, set `redis.external.host` and `redis.port`, plus `redis.external.tls` if it needs TLS. If it requires a password, set `secrets.native.REDIS_PASSWORD` in native mode. With `secrets.mode: external`, map `REDIS_PASSWORD` through `secrets.external.data` instead.
 
 ### Observability (optional)
 
