@@ -17,6 +17,7 @@
       "required": ["mode"],
       "properties": {
         "mode": { "type": "string", "enum": ["native", "external"] },
+        "extra": { "type": "object", "additionalProperties": { "type": "string" } },
         "native": {
           "type": "object",
           "properties": {
@@ -207,6 +208,14 @@
           "replicas": { "type": "integer", "minimum": 0 },
           "containerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
           "componentEnv": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "secrets": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "secretEnvMap": {
             "type": "object",
             "additionalProperties": { "type": "string" }
           },

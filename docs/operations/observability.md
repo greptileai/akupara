@@ -42,11 +42,7 @@ network:
 
 `./scripts/init-values.sh` generates `secrets.native.GF_SECURITY_ADMIN_PASSWORD`. In `secrets.mode=external` your store must supply that key. Then run `helm upgrade --install` as usual. Rendering fails if `env.shared` also sets `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
-Enabling or disabling the stack on a running install requires a full reroll after `helm upgrade`:
-
-```bash
-kubectl rollout restart deployment -l app.kubernetes.io/instance=greptile
-```
+When you enable or disable the stack on a running install, `helm upgrade` restarts the Deployments that read `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
 The chart renders:
 

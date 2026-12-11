@@ -44,6 +44,83 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{- define "greptile.componentEnv" -}}
+SERVICE_NAME: {{ .name | quote }}
+{{- range $k, $v := .component.componentEnv }}
+{{ $k }}: {{ tpl ($v | toString) $.root | quote }}
+{{- end }}
+{{- end }}
+
+{{- define "greptile.nativeSecretData" }}
+  DATABASE_URL: {{ include "greptile.databasePooledUrl" . | quote }}
+  DIRECT_URL: {{ include "greptile.databaseUrl" . | quote }}
+  VECTOR_DB_URL: {{ include "greptile.vectorDatabaseUrl" . | quote }}
+  DB_PASSWORD: {{ include "greptile.databasePassword" . | quote }}
+  VECTOR_DB_PASSWORD: {{ include "greptile.databasePassword" . | quote }}
+
+  {{- with .Values.secrets.native.GREPTILE_LICENSE }}
+  GREPTILE_LICENSE: {{ . | quote }}
+  {{- end }}
+  JWT_SECRET: {{ .Values.secrets.native.JWT_SECRET | quote }}
+  TOKEN_ENCRYPTION_KEY: {{ .Values.secrets.native.TOKEN_ENCRYPTION_KEY | quote }}
+  LITELLM_MASTER_KEY: {{ .Values.secrets.native.LITELLM_MASTER_KEY | quote }}
+  LLM_PROXY_KEY: {{ .Values.secrets.native.LITELLM_MASTER_KEY | quote }}
+  WEB_TRIGGER_SECRET: {{ .Values.secrets.native.WEB_TRIGGER_SECRET | quote }}
+  HATCHET_CLIENT_TOKEN: {{ .Values.secrets.native.HATCHET_CLIENT_TOKEN | quote }}
+  DB_URL: {{ include "greptile.databaseUrl" . | quote }}
+
+  WEBHOOK_SECRET: {{ .Values.secrets.native.WEBHOOK_SECRET | quote }}
+  GITHUB_WEBHOOK_SECRET: {{ .Values.secrets.native.GITHUB_WEBHOOK_SECRET | quote }}
+  GITHUB_PRIVATE_KEY: {{ .Values.secrets.native.GITHUB_PRIVATE_KEY | quote }}
+  GITHUB_ENTERPRISE_APP_PRIVATE_KEY: {{ .Values.secrets.native.GITHUB_PRIVATE_KEY | quote }}
+  GITHUB_CLIENT_ID: {{ .Values.secrets.native.GITHUB_CLIENT_ID | quote }}
+  GITHUB_CLIENT_SECRET: {{ .Values.secrets.native.GITHUB_CLIENT_SECRET | quote }}
+  GITHUB_ENTERPRISE_CLIENT_ID: {{ .Values.secrets.native.GITHUB_ENTERPRISE_CLIENT_ID | quote }}
+  GITHUB_ENTERPRISE_CLIENT_SECRET: {{ .Values.secrets.native.GITHUB_ENTERPRISE_CLIENT_SECRET | quote }}
+  AUTH_GITHUB_ID: {{ .Values.secrets.native.AUTH_GITHUB_ID | quote }}
+  AUTH_GITHUB_SECRET: {{ .Values.secrets.native.AUTH_GITHUB_SECRET | quote }}
+  SMTP_PASSWORD: {{ .Values.secrets.native.SMTP_PASSWORD | quote }}
+
+  ANTHROPIC_KEY: {{ .Values.secrets.native.ANTHROPIC_API_KEY | default .Values.secrets.native.ANTHROPIC_KEY | quote }}
+  ANTHROPIC_API_KEY: {{ .Values.secrets.native.ANTHROPIC_API_KEY | default .Values.secrets.native.ANTHROPIC_KEY | quote }}
+  OPENAI_KEY: {{ .Values.secrets.native.OPENAI_API_KEY | default .Values.secrets.native.OPENAI_KEY | quote }}
+  OPENAI_API_KEY: {{ .Values.secrets.native.OPENAI_API_KEY | default .Values.secrets.native.OPENAI_KEY | quote }}
+  AZURE_OPENAI_KEY: {{ .Values.secrets.native.AZURE_OPENAI_API_KEY | default .Values.secrets.native.AZURE_OPENAI_KEY | quote }}
+  AZURE_OPENAI_API_KEY: {{ .Values.secrets.native.AZURE_OPENAI_API_KEY | default .Values.secrets.native.AZURE_OPENAI_KEY | quote }}
+  AWS_ACCESS_KEY_ID: {{ .Values.secrets.native.AWS_ACCESS_KEY_ID | quote }}
+  AWS_SECRET_ACCESS_KEY: {{ .Values.secrets.native.AWS_SECRET_ACCESS_KEY | quote }}
+
+  AUTH_BOXYHQ_API_KEY: {{ .Values.secrets.native.AUTH_BOXYHQ_API_KEY | quote }}
+  AUTH_BOXYHQ_SAML_ID: {{ .Values.secrets.native.AUTH_BOXYHQ_SAML_ID | quote }}
+  AUTH_BOXYHQ_SAML_SECRET: {{ .Values.secrets.native.AUTH_BOXYHQ_SAML_SECRET | quote }}
+  JACKSON_DB_ENCRYPTION_KEY: {{ .Values.secrets.native.JACKSON_DB_ENCRYPTION_KEY | quote }}
+  JACKSON_ADMIN_CREDENTIALS: {{ .Values.secrets.native.JACKSON_ADMIN_CREDENTIALS | quote }}
+  JACKSON_PUBLIC_KEY: {{ .Values.secrets.native.JACKSON_PUBLIC_KEY | quote }}
+  JACKSON_PRIVATE_KEY: {{ .Values.secrets.native.JACKSON_PRIVATE_KEY | quote }}
+
+  GF_SECURITY_ADMIN_PASSWORD: {{ .Values.secrets.native.GF_SECURITY_ADMIN_PASSWORD | quote }}
+{{- if .Values.authV2.enabled }}
+
+  {{- $authExisting := (lookup "v1" "Secret" .Release.Namespace (include "greptile.secretName" .)) }}
+  # Generated on first install, preserved across upgrades (HYDRA_WEB_CLIENT_SECRET must stay stable).
+  {{- range $key := list "CSRF_SECRET" "HYDRA_SYSTEM_SECRET" "HYDRA_WEB_CLIENT_SECRET" "HYDRA_TOKEN_HOOK_SECRET" }}
+  {{- $val := "" }}
+  {{- if and $authExisting (index $authExisting.data $key) }}{{- $val = index $authExisting.data $key | b64dec }}{{- else }}{{- $val = randAlphaNum 32 }}{{- end }}
+  {{ $key }}: {{ $val | quote }}
+  {{- end }}
+{{- end }}
+{{- end }}
+
+{{- define "greptile.sharedSecretChecksum" -}}
+{{- if eq .Values.secrets.mode "native" -}}
+{{- $data := (include (print .Template.BasePath "/secret.yaml") . | fromYaml).stringData -}}
+{{- range $key := list "CSRF_SECRET" "HYDRA_SYSTEM_SECRET" "HYDRA_WEB_CLIENT_SECRET" "HYDRA_TOKEN_HOOK_SECRET" -}}
+{{- $_ := unset $data $key -}}
+{{- end -}}
+{{- toYaml $data | sha256sum -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "greptile.llmproxyConfigName" -}}
 {{- printf "%s-llmproxy-config" (include "greptile.fullname" .) -}}
 {{- end -}}

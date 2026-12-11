@@ -28,7 +28,7 @@ The chart stores this value in the shared application Secret and exposes it as `
 GREPTILE_LICENSE='<license-key-provided-by-Greptile>'
 ```
 
-After setting or replacing the license, apply the Kubernetes values and restart the Greptile Deployments, or recreate the Greptile containers on Docker Compose, so the services load the updated environment. Keep real license keys out of source control.
+When you set or replace the license in `secrets.native`, `helm upgrade` restarts the services that use it. With `secrets.mode: external`, restart the Greptile Deployments yourself once the Secret has the new value. On Docker Compose, recreate the Greptile containers so the services load the updated environment. Keep real license keys out of source control.
 
 ## Daily usage export
 
