@@ -76,7 +76,7 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with $.Values.global.affinity }}
+      {{- with default $.Values.global.affinity $component.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -199,7 +199,11 @@ spec:
                 {{- fail "the jobs-state mount is chart-managed; remove it from components.jobs.volumeMounts" }}
               {{- end }}
             {{- end }}
-            {{- $renderedVolumes = append $renderedVolumes (dict "name" "jobs-state" "persistentVolumeClaim" (dict "claimName" (include "greptile.jobsStatePvcName" $))) }}
+            {{- if ne $.Values.storage.jobsState.enabled false }}
+              {{- $renderedVolumes = append $renderedVolumes (dict "name" "jobs-state" "persistentVolumeClaim" (dict "claimName" (include "greptile.jobsStatePvcName" $))) }}
+            {{- else }}
+              {{- $renderedVolumes = append $renderedVolumes (dict "name" "jobs-state" "emptyDir" (dict)) }}
+            {{- end }}
             {{- $renderedMounts = append $renderedMounts (dict "name" "jobs-state" "mountPath" "/var/lib/greptile/jobs-state") }}
           {{- end }}
           {{- with $renderedMounts }}
@@ -221,6 +225,9 @@ spec:
               {{- end }}
             {{- end }}
             claimName: {{ $claimName }}
+          {{- end }}
+          {{- if hasKey $vol "emptyDir" }}
+          emptyDir: {{ toJson $vol.emptyDir }}
           {{- end }}
           {{- if $vol.configMap }}
           configMap:
