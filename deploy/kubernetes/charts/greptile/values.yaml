@@ -351,6 +351,7 @@ components:
       NEXTAUTH_URL: "{{ .Values.network.appUrl }}"
       GREPTILE_WEB_URL: "{{ .Values.network.appUrl }}"
       GREPTILE_AUTH_SERVER: "{{ if .Values.authV2.enabled }}http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"auth-v2\") }}:{{ (index .Values.components \"auth-v2\").service.port }}{{ else }}http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"auth\") }}:{{ .Values.components.auth.service.port }}{{ end }}"
+      HYDRA_INTERNAL_URL: "{{ if .Values.authV2.enabled }}http://{{ include \"greptile.fullname\" . }}-hydra:{{ .Values.authV2.hydra.publicPort }}{{ end }}"
       GREPTILE_API_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"api\") }}:{{ .Values.components.api.service.port }}"
       GREPTILE_WEBHOOK_URL: "{{ .Values.network.webhookUrl }}"
       BILLING: "false"
