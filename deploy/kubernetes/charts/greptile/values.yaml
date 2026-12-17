@@ -158,6 +158,7 @@ features:
   # Required to select the Base, Plus, and Apex review tiers in v5.2-tiers@2.
   feature_flags:
     effort-levels: true
+    auto-effort-routing: true
     pr-detail-page: true
     pr-chat-enabled: true
 
