@@ -25,11 +25,8 @@ model_list:
         api_base: "os.environ/OPENAI_BASE_URL"
         api_key: "os.environ/OPENAI_API_KEY"
         allowed_openai_params: [reasoning_effort, service_tier]
-        # Auto Mode requests service_tier: "priority". This list drops request
-        # fields by name, so service_tier here omits the Priority request.
-        # Remove service_tier from this list if your endpoint supports Priority.
-        # We recommend Priority because Standard can add a few seconds to an
-        # Auto review. Keep service_tier here for endpoints without Priority.
+        # Auto Mode requests service_tier: "priority". Helm forwards it when
+        # llm.allowLunaPriority is enabled. Priority can save a few seconds per Auto review.
         additional_drop_params: [temperature, top_p, top_logprobs, logprobs, service_tier]
       model_info:
         mode: responses

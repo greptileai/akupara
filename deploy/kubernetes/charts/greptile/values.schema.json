@@ -3,6 +3,12 @@
   "type": "object",
   "required": ["global", "secrets", "components", "hatchet", "network"],
   "properties": {
+    "llm": {
+      "type": "object",
+      "properties": {
+        "allowLunaPriority": { "type": "boolean" }
+      }
+    },
     "global": {
       "type": "object",
       "required": ["registry", "tag"],

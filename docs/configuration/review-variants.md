@@ -94,6 +94,6 @@ model_group_alias:
 
 ### Auto Mode on Kubernetes
 
-For PR reviews using **Auto**, the chart enables Luna to choose the review tier based on the change. The dedicated `gpt-6-luna` route drops the request's `service_tier` field so LiteLLM can use the endpoint's default tier. If your endpoint supports OpenAI Priority, remove `service_tier` from that route's `additional_drop_params` to shorten the wait before review by a few seconds. If classification fails, the worker falls back to choosing a tier by changed-file count.
+For PR reviews using **Auto**, Luna chooses the review tier based on the change. The chart uses the endpoint's default service tier for Luna. If your endpoint supports OpenAI Priority, set `llm.allowLunaPriority: true` in `values.user.yaml`. This lets requests on the Luna route specify a service tier and can shorten the wait before an Auto review by a few seconds. If classification fails, the worker falls back to choosing a tier by changed-file count.
 
 To verify a deployment, see [Verify OpenAI review tiers](../operations/verify-v52-review-tiers.md).

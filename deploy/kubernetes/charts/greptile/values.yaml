@@ -249,13 +249,17 @@ email:
     tls: "true"
     rejectUnauthorized: "true"
 
-# LLM provider base URLs (rendered into llmproxy); override per-deploy via components.llmproxy.extraEnv.
+# LLM provider settings rendered into llmproxy.
+# You can override provider base URLs via components.llmproxy.extraEnv.
 llm:
   anthropicBaseUrl: "https://api.anthropic.com"
   openaiBaseUrl: "https://api.openai.com/v1/"
   azureOpenaiUrl: "" # BYO URL
   azureOpenaiApiVersion: "2024-07-18"
   awsRegion: "us-east-1"
+  # Allow explicit service tier requests on the Luna route. Enable when your endpoint
+  # supports OpenAI Priority, which can start Auto reviews a few seconds sooner.
+  allowLunaPriority: false
 
 saml:
   enabled: false
