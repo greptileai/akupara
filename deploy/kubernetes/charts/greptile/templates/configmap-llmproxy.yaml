@@ -1,14 +1,4 @@
 {{- if .Values.components.llmproxy.enabled }}
-{{- $config := .Files.Get "files/llmproxy-config.yaml" }}
-{{- if .Values.llm.allowLunaPriority }}
-  {{- $proxy := fromYaml $config }}
-  {{- range $proxy.model_list }}
-    {{- if eq .model_name "gpt-6-luna" }}
-      {{- $_ := set .litellm_params "additional_drop_params" (without .litellm_params.additional_drop_params "service_tier") }}
-    {{- end }}
-  {{- end }}
-  {{- $config = toYaml $proxy }}
-{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,5 +7,5 @@ metadata:
     {{- include "greptile.labels" . | nindent 4 }}
 data:
   config.yaml: |
-{{ $config | indent 4 }}
+{{ tpl (.Files.Get "files/llmproxy-config.yaml") . | indent 4 }}
 {{- end }}
