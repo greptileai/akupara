@@ -43,7 +43,6 @@ appConfig:
 features:
   feature_flags:
     effort-levels: true
-    auto-effort-routing: true
     pr-detail-page: true
     pr-chat-enabled: true
 ```
@@ -82,7 +81,7 @@ model_group_alias:
 
 ## LiteLLM: OpenAI policies
 
-`review-v5.4-no-diagrams@1` requires `gpt-6.1-sol` and `gpt-6-luna`. Kubernetes uses a dedicated `gpt-6-luna` route for Luna and the `gpt-6*` wildcard for `gpt-6.1-sol`. Docker Compose uses the wildcard for both models. Preserve these routes when customizing the proxy.
+`review-v5.4-no-diagrams@1` requires `gpt-6.1-sol` and `gpt-6-luna`. The bundled `gpt-6*` wildcard supplies these routes. Preserve this route when customizing the proxy configuration.
 
 `greptile-v5.3@6` and `v5.2-tiers@2` call OpenAI. They do not call `review` or `post-review-gate`.
 
@@ -90,10 +89,6 @@ model_group_alias:
 
 `v5.2-tiers@2` requires `gpt-6-sol`, `gpt-5.6-luna`, and `dsv4-flash-leased-nothink`.
 
-`dsv4-flash-leased-nothink` is an alias. These configs forward it to `gpt-5.6-luna` with `reasoning_effort: low`. The `gpt-6*` wildcard also covers `gpt-6-sol`. The GPT-6 routes, the explicit `gpt-5.6-luna` route, and the alias use Responses API mode. [`deploy/docker-compose/llmproxy-config.yaml`](../../deploy/docker-compose/llmproxy-config.yaml) and [`deploy/kubernetes/charts/greptile/files/llmproxy-config.yaml`](../../deploy/kubernetes/charts/greptile/files/llmproxy-config.yaml) show how the models and alias have to be configured in the LiteLLM config.
-
-### Auto Mode on Kubernetes
-
-For PR reviews using **Auto**, Luna chooses the review tier based on the change. The chart uses the endpoint's default service tier for Luna. If your endpoint supports OpenAI Priority, set `llm.allowLunaPriority: true` in `values.user.yaml`. This lets requests on the Luna route specify a service tier and can shorten the wait before an Auto review by a few seconds. If classification fails, the worker falls back to choosing a tier by changed-file count.
+`dsv4-flash-leased-nothink` is an alias. These configs forward it to `gpt-5.6-luna` with `reasoning_effort: low`. A `gpt-6*` wildcard covers `gpt-6-sol`, `gpt-6.1-sol`, and `gpt-6-luna`, and `gpt-5.6-luna` stays an explicit entry. The wildcard, `gpt-5.6-luna`, and the alias use Responses API mode. [`deploy/docker-compose/llmproxy-config.yaml`](../../deploy/docker-compose/llmproxy-config.yaml) and [`deploy/kubernetes/charts/greptile/files/llmproxy-config.yaml`](../../deploy/kubernetes/charts/greptile/files/llmproxy-config.yaml) show how the models and alias have to be configured in the LiteLLM config.
 
 To verify a deployment, see [Verify OpenAI review tiers](../operations/verify-v52-review-tiers.md).

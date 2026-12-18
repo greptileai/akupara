@@ -7,5 +7,5 @@ metadata:
     {{- include "greptile.labels" . | nindent 4 }}
 data:
   config.yaml: |
-{{ tpl (.Files.Get "files/llmproxy-config.yaml") . | indent 4 }}
+{{ .Files.Get "files/llmproxy-config.yaml" | indent 4 }}
 {{- end }}
