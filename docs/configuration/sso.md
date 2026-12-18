@@ -1,8 +1,8 @@
 # Single sign-on (SSO)
 
-Greptile uses [BoxyHQ Jackson](https://boxyhq.com/docs/jackson/overview) for SAML SSO. The Jackson admin console must be reachable over HTTPS. Set that up in [Networking](./networking.md) before continuing.
+Greptile uses Polis, Greptile's fork of BoxyHQ Jackson, for SAML SSO and optional [directory sync and group mapping](#directory-sync-and-group-mapping). The service names (`jackson` in Helm and `saml-jackson` in Compose) and the existing `JACKSON_*` and `AUTH_BOXYHQ_*` settings stay the same. Set up HTTPS for the admin console as described in [Networking](./networking.md) before continuing.
 
-This document covers the self-hosted bootstrap flow. The application settings page can generate a Jackson setup link when the signed-in organization admin has a verified email address. The default self-hosted legacy authentication service does not provide an email-verification flow, so the manual bootstrap path below is also supported.
+An organization admin with a verified email address can generate a Jackson setup link in Greptile. The legacy authentication service does not provide an email-verification flow, so the manual bootstrap path below is also supported.
 
 ## Docker Compose
 
@@ -11,11 +11,12 @@ This document covers the self-hosted bootstrap flow. The application settings pa
 In `deploy/docker-compose/.env`:
 
 ```bash
-AUTH_SAML_ONLY="true"  # required to start Jackson and use SAML
+# Required to start Jackson and use SAML
+AUTH_SAML_ONLY="true"
 AUTH_BOXYHQ_SAML_ID=""       # optional, e.g. my_company_name
 AUTH_BOXYHQ_SAML_SECRET=""   # openssl rand -base64 32
 AUTH_BOXYHQ_API_KEY=""       # openssl rand -base64 32
-AUTH_BOXYHQ_URL="http://saml-jackson:5225"
+AUTH_BOXYHQ_URL="https://sso.example.com"
 
 JACKSON_DB_ENCRYPTION_KEY=<openssl rand -base64 32>
 JACKSON_HOST_URL="sso.example.com"
@@ -25,7 +26,7 @@ JACKSON_PRIVATE_KEY=""  # https://boxyhq.com/docs/jackson/deploy/env-variables#p
 JACKSON_IDP_ENABLED=true
 ```
 
-`AUTH_BOXYHQ_URL` cannot be blank even when SSO is unused; leave the in-cluster default. Set `AUTH_SAML_ONLY=true` so `./bin/start-greptile.sh` starts the `saml` profile.
+If you do not use SSO, keep the default `AUTH_BOXYHQ_URL=http://saml-jackson:5225`. It cannot be blank. For SSO, replace the example hostname and keep `AUTH_SAML_ONLY=true` on its own line without a trailing comment so `./bin/start-greptile.sh` starts the `saml` profile.
 
 ### 2. Choose a setup path
 
@@ -110,6 +111,8 @@ Enable Jackson and SAML in values:
 ```yaml
 saml:
   enabled: true
+  hostUrl: "sso.example.com"
+  externalUrl: "https://sso.example.com"
 components:
   jackson:
     enabled: true
@@ -118,3 +121,57 @@ components:
 Provide Jackson secrets (`JACKSON_*`, BoxyHQ keys) through `secrets.native` or your external secret store. Then follow the same `Tenant`, `SamlConnection`, and Jackson setup-link steps as Docker Compose. If the SSO settings page is blocked by email verification, use the controlled workaround or manual bootstrap path above.
 
 Confirm `network.appUrl` is the HTTPS URL you add to Jackson's allowed redirect list.
+
+## Directory Sync and Group Mapping
+
+Choose how people get team access in **Settings → Organization → Enterprise SSO**. Both options work with legacy auth and auth v2. [Migrating to auth v2](../operations/upgrade.md#migrating-to-auth-v2) does not turn on directory sync.
+
+- **Give everyone the same teams on auto-join.** Follow **member invite link** to the organization's **People** page. Select **Invite people → Member link**, choose teams, and click **Copy link** to save. Changing the selection replaces the old link. With auto-join enabled, eligible users receive those teams when they sign in, without opening the link. You can stop here.
+- **Assign teams by identity provider group.** Connect a directory to provision and deprovision organization members. Map its groups to Greptile teams and roles. Review auto-join and invite-link grants first. A user can retain access through a separate grant after leaving a mapped group.
+
+### Prepare the deployment
+
+1. Complete SAML setup and verify sign-in for the organization.
+2. Use the bundled `greptileai/polis` image. The pinned release supports `linux/amd64`. The upstream `boxyhq/jackson:26.2.0` image can silently drop group membership updates. When upgrading, remove old image overrides, preserve the database and secrets, and verify Docker Hub access or mirror the pinned image in your registry. In Helm, use `global.imagePullSecrets` for registry credentials and `components.jackson.image.repository` for a mirror.
+3. Check that your identity provider, `web`, and `jobs` can reach the Polis HTTPS URL (`saml.externalUrl` in Helm or `AUTH_BOXYHQ_URL` in Compose). Restrict access to the admin console.
+4. Set a nonempty `AUTH_BOXYHQ_API_KEY` for `web` and `jobs`. Both deployment methods pass it to Polis as `JACKSON_API_KEYS`. Verify that Polis can POST to `/api/scim/events` on your Greptile web origin (`network.appUrl` or `APP_URL`).
+
+### Enable provisioning
+
+Both settings default to `"false"`. Set them together for `web`, which handles configuration and incoming events, and `jobs`, which reconciles memberships hourly. For organization membership alone, leave `DIRECTORY_GROUP_MAPPING_ENABLED` off. Keep the shared `BILLING` setting at `"false"` so both services use the self-hosted entitlement rules.
+
+**Kubernetes** — merge these values into `values.user.yaml` and run your usual Helm upgrade.
+
+```yaml
+env:
+  shared:
+    DIRECTORY_SYNC_ENABLED: "true"
+    DIRECTORY_GROUP_MAPPING_ENABLED: "true"
+```
+
+**Docker Compose** — set these values in `deploy/docker-compose/.env` and run `./bin/start-greptile.sh` from that directory to recreate the services.
+
+```dotenv
+DIRECTORY_SYNC_ENABLED='true'
+DIRECTORY_GROUP_MAPPING_ENABLED='true'
+```
+
+### Connect your provider
+
+As an organization admin, open **Settings → Organization → Enterprise SSO → Directory sync**. Each organization can connect one directory.
+
+**SCIM 2.0** — choose **Okta**, **Microsoft Entra ID**, or **Other (SCIM 2.0)** and click **Connect directory**. Copy the **SCIM base URL** exactly, including any query string, and store the **Bearer token** securely. It is shown only once. Enter both in your identity provider's provisioning settings. Assign a test user and push a group with its membership if you plan to map teams.
+
+**Google Workspace** uses polling instead of a SCIM token.
+
+1. Enable the Admin SDK API for your OAuth client and register `https://<broker-host>/api/scim/oauth/callback` as its redirect URI.
+2. Supply `DSYNC_GOOGLE_CLIENT_ID` and `DSYNC_GOOGLE_CLIENT_SECRET` to Polis through a secret store. In Helm, reference a dedicated Secret in `components.jackson.envFromSecret`. Set `DSYNC_GOOGLE_CRON_INTERVAL=300` on Polis for five-minute polling.
+3. Set `DIRECTORY_SYNC_GOOGLE_ENABLED=true` on `web` and restart both services. Select **Google Workspace**, scope **Groups to sync** to the intended group email addresses, then connect and authorize as a Workspace super administrator. **Leaving the scope empty syncs the entire Workspace.**
+
+### Map groups and verify access
+
+1. Wait for **Last synced**. Under **Group mappings**, click **Add**, select the destination team, directory group, and role, then click **Add**. The button appears after the directory supplies a group.
+2. Sign in with a non-admin test account in the group. Confirm organization membership and the expected role in the team's **People** page. Remove the user from the group and verify that the directory-granted team access disappears. Deactivate the test user in the provider and verify that directory-managed organization access is removed.
+3. If changes are missing, confirm the provider has pushed them or wait for the next Google poll. **Sync now** reconciles what Polis has received. Check **Last sync failed** and the `web` and `jobs` logs for errors. To change the hourly reconciliation schedule, set `SCIM_RECONCILE_CRON` on `jobs` (default `23 * * * *`).
+
+**Disconnect** stops future synchronization and leaves existing access in place. Reconnecting a SCIM directory issues a new URL and token. Update both in the identity provider.

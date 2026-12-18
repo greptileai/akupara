@@ -23,7 +23,7 @@ The tables below list the workloads this repository deploys. Kubernetes names as
 
 | Service | Description |
 |---------|-------------|
-| `jackson` (`saml-jackson` in Compose) | [BoxyHQ Jackson](https://boxyhq.com/docs/jackson/overview) SAML identity service. Deployed only when SSO is enabled. See [SSO](../configuration/sso.md). |
+| `jackson` (`saml-jackson` in Compose) | Greptile's Polis fork handles SAML sign-in and optional [directory sync and group mapping](../configuration/sso.md#directory-sync-and-group-mapping). Deployed only when SSO is enabled. |
 
 ## Data and platform
 
