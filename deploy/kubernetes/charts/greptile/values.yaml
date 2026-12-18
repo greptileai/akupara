@@ -164,6 +164,7 @@ features:
 env:
   shared:
     ONPREM: "true"
+    BILLING: "false"
     NODE_ENV: "production"
     FEATURE_FLAGS_JSON: "{{ .Values.features.feature_flags | toJson }}"
     HATCHET_CLIENT_TLS_STRATEGY: "{{ .Values.hatchet.tlsStrategy }}"
@@ -189,6 +190,9 @@ env:
     GREPTILE_AUTH_V2_URL: "{{ .Values.network.authUrl }}"
     HYDRA_ISSUER_URL: "{{ .Values.network.authUrl }}"
     AUTH_BOXYHQ_URL: "{{ .Values.saml.externalUrl }}"
+    # Keep web and jobs in sync. See docs/configuration/sso.md before enabling.
+    DIRECTORY_SYNC_ENABLED: "false"
+    DIRECTORY_GROUP_MAPPING_ENABLED: "false"
     KNOWLEDGE_BASE_SYNTHESIS_ENABLED: "true"
     KNOWLEDGE_BASE_SYNTHESIS_DEFAULT_ENABLED: "true"
     KNOWLEDGE_BASE_BUCKET: "file:///var/lib/greptile/artifacts"
@@ -354,7 +358,6 @@ components:
       HYDRA_INTERNAL_URL: "{{ if .Values.authV2.enabled }}http://{{ include \"greptile.fullname\" . }}-hydra:{{ .Values.authV2.hydra.publicPort }}{{ end }}"
       GREPTILE_API_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"api\") }}:{{ .Values.components.api.service.port }}"
       GREPTILE_WEBHOOK_URL: "{{ .Values.network.webhookUrl }}"
-      BILLING: "false"
       ANALYTICS: "false"
       PYLON_ENABLED: "false"
       # Custom MCP connections use API keys by default; set to "oauth" for OAuth.
@@ -457,7 +460,6 @@ components:
       URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"api\") }}:{{ .Values.components.api.service.port }}"
       GREPTILE_WEBHOOK_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"webhook\") }}:{{ .Values.components.webhook.service.port }}/webhook"
       LLM_PROXY_BASE_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"llmproxy\") }}:{{ .Values.components.llmproxy.containerPort }}"
-      BILLING: "false"
       ANALYTICS: "false"
       NOTIFICATIONS: "false"
       OAUTH_AUDIENCE: "{{ if .Values.authV2.enabled }}{{ .Values.network.apiUrl }}/mcp{{ end }}"
@@ -535,7 +537,6 @@ components:
       GREPTILE_API_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"api\") }}:{{ .Values.components.api.service.port }}"
       GREPTILE_WEB_URL: "{{ .Values.network.appUrl }}"
       LLM_PROXY_BASE_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"llmproxy\") }}:{{ .Values.components.llmproxy.containerPort }}"
-      BILLING: "false"
       ANALYTICS: "false"
       # see docs/configuration/review-variants.md for more details
       REVIEW_WORKFLOW_ROUTING_ENABLED: "{{ .Values.appConfig.reviewWorkflowRoutingEnabled }}"
@@ -664,8 +665,8 @@ components:
     enabled: false
     replicas: 1
     image:
-      repository: boxyhq/jackson
-      tag: "26.2.0"
+      repository: greptileai/polis
+      tag: "26.2.0-greptile.11"
     containerPort: 5225
     service:
       enabled: true
@@ -679,6 +680,8 @@ components:
       DB_SSL: "{{ .Values.saml.dbSsl }}"
       HOST_URL: "{{ .Values.saml.hostUrl }}"
       EXTERNAL_URL: "{{ .Values.saml.externalUrl }}"
+      NEXTAUTH_URL: "{{ .Values.saml.externalUrl }}"
+      DO_NOT_TRACK: "1"
       IDP_ENABLED: "{{ .Values.saml.idpEnabled }}"
     envFromConfigMap: []
     envFromSecret: []

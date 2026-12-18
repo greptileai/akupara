@@ -339,7 +339,7 @@ services:
   # ===== SAML SECTION ======
   # Deployed conditionally based on AUTH_SAML_ONLY environment variable
   saml-jackson:
-    image: boxyhq/jackson:26.2.0
+    image: greptileai/polis:26.2.0-greptile.11
     hostname: saml-jackson
     restart: on-failure
     profiles:
