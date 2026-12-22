@@ -8,7 +8,19 @@ If you use SAML, verify that your deployment can pull `greptileai/polis` from Do
 
 Check the release notes for the target tag before upgrading. Release notes list any new environment variables for that release. Apply every listed variable before you roll the stack. On Docker Compose, add them to `.env`. On Kubernetes, new chart defaults apply during `helm upgrade`; change `charts/profiles/values.user.yaml` when the release notes tell you to override a default.
 
-Before rolling out the [new review UI](https://www.greptile.com/blog/code-review-is-evolving), follow [Update an existing GitHub App for the review UI](../configuration/github_app_creation.md#update-an-existing-github-app-for-the-review-ui). This applies to both Docker Compose and Kubernetes. The app needs additional permissions and webhook subscriptions, and existing installations need owner approval; a Greptile upgrade does not grant them automatically. Enable pull request chat in that UI by setting the `pr-chat-enabled` feature flag to `true`, along with `pr-detail-page`. On Kubernetes, set `features.feature_flags.pr-chat-enabled: true` in `values.user.yaml`. On Docker Compose, add `"pr-chat-enabled":true` to `FEATURE_FLAGS_JSON`. The `202611.28` chart and `.env.example` include this flag; an existing override that lists flags explicitly needs the new key. The image tag stays `202611.28`.
+Before rolling out the [new review UI](https://www.greptile.com/blog/code-review-is-evolving), follow [Update an existing GitHub App for the review UI](../configuration/github_app_creation.md#update-an-existing-github-app-for-the-review-ui). This applies to both Docker Compose and Kubernetes. The app needs additional permissions and webhook subscriptions, and existing installations need owner approval. A Greptile upgrade does not grant them automatically.
+
+## PR Chat
+
+PR Chat opens a WebSocket at `/v1/pr-chat/socket` on the same host as the dashboard, even if you have a separate API hostname.
+
+- **Kubernetes** — Upgrade the Helm chart. The bundled Web Ingress adds the route automatically when the API service is enabled.
+- **Docker Compose** — Update `docker-compose.yaml` and merge the `http://:3000` block from `Caddyfile.example` into your `Caddyfile`. Setup preserves existing files. For a custom domain, add the same socket handler to your [HTTPS site](../configuration/networking.md#custom-domains-caddy). Follow the [upgrade order](#docker-compose) below to avoid a port conflict.
+- **Custom ingress or reverse proxy** — Forward the exact path `/v1/pr-chat/socket` on the Web hostname to the API service (default `greptile-api:3002`) with WebSocket upgrades enabled. Preserve the path and the browser's `Origin` header. Keep `/api/pr-chat/socket-ticket` on Web.
+
+After upgrading, open a reviewed pull request, send a chat message and confirm you receive a reply.
+
+For `202611.28`, enable both `pr-chat-enabled` and `pr-detail-page` in `features.feature_flags` (Kubernetes) or `FEATURE_FLAGS_JSON` (Docker Compose) if you override the bundled flags.
 
 ## License key
 
@@ -76,7 +88,13 @@ If you have concerns about this export or the required network access, contact y
    ./bin/start-greptile.sh
    ```
 
-5. Confirm containers are healthy:
+5. Recreate Caddy after Web releases host port `3000`. The updated Compose file publishes that port through `hatchet-caddy`, so the dashboard is briefly unavailable during the switch.
+
+   ```bash
+   docker compose --profile hatchet up -d --no-deps --force-recreate hatchet-caddy
+   ```
+
+6. Confirm containers are healthy:
 
    ```bash
    docker compose ps

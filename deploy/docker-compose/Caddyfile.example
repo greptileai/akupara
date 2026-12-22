@@ -9,6 +9,10 @@ http://:8080 {
 }
 
 http://:3000 {
+	handle /v1/pr-chat/socket {
+		reverse_proxy greptile-api:3002
+	}
+
 	handle /* {
 		reverse_proxy greptile-web:3000
 	}
