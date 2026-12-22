@@ -59,7 +59,7 @@ Docker Compose uses [Caddy](https://caddyserver.com/docs/) as the reverse proxy.
 The default file routes:
 
 - port `8080` → Hatchet
-- port `3000` → `greptile-web`
+- port `3000` → `greptile-web` (except `/v1/pr-chat/socket` → `greptile-api`)
 - port `3007` → `greptile-webhook`
 - port `5225` → `saml-jackson` (SSO)
 
@@ -70,6 +70,9 @@ To add a hostname for Greptile:
 
 ```
 https://CustomGreptileDomain.com {
+        handle /v1/pr-chat/socket {
+                reverse_proxy greptile-api:3002
+        }
         handle /webhook* {
                 reverse_proxy greptile-webhook:3007
         }
@@ -133,7 +136,7 @@ network:
 
 The chart creates three Ingress resources when `ingress.enabled` is true:
 
-- **Web** — host and path default from `network.appUrl`
+- **Web** — host and path default from `network.appUrl`. When the API service is enabled, the exact path `/v1/pr-chat/socket` on this host routes to the API for PR Chat.
 - **Auth** — host and path default from `network.authUrl`
 - **Webhook** — host and path default from `network.webhookUrl`
 

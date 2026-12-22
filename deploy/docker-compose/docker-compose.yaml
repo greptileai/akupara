@@ -120,6 +120,7 @@ services:
     restart: on-failure
     ports:
       - 8080:8080
+      - "3000:3000"
       - 443:443
       - 80:80
     volumes:
@@ -190,8 +191,6 @@ services:
       - NEXT_PUBLIC_BILLING=${BILLING}
       - NEXT_PUBLIC_ANALYTICS=${ANALYTICS}
       - PYLON_ENABLED=false
-    ports:
-      - "3000:3000"
     volumes:
       - knowledge_base:/var/lib/greptile/artifacts
     profiles:
