@@ -154,6 +154,12 @@ spec:
                   key: {{ $secretKey }}
             {{- end }}
             {{- end }}
+            {{- if and (eq $name "web") (not (hasKey ($component.extraEnv | default dict) "REVIEW_BACKEND")) }}
+            {{- with ($.Values.components.worker.extraEnv | default dict).REVIEW_BACKEND }}
+            - name: REVIEW_BACKEND
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
             {{- range $k, $v := $component.extraEnv }}
             {{- if and (ne $k "GREPTILE_INSTANCE_ID") (not (and $hasReleaseTag (eq $k "GREPTILE_TAG"))) }}
             - name: {{ $k }}
