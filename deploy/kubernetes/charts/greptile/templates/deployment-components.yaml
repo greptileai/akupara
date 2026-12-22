@@ -3,7 +3,11 @@
 {{- $omitMount := false }}
 {{- $envChecksum := include (print .Template.BasePath "/configmap-env.yaml") . | sha256sum }}
 {{- $sharedSecretChecksum := include "greptile.sharedSecretChecksum" . }}
+{{- $ca := .Values.customCA | default dict }}
 {{- range $name, $component := .Values.components }}
+{{- $git := has $name (list "worker" "chunker") }}
+{{- $python := eq $name "llmproxy" }}
+{{- $mergeRoots := and $ca.pem (or $git $python) }}
 {{- $isJackson := eq $name "jackson" }}
 {{- $isAuth := eq $name "auth" }}
 {{- $isAuthV2 := eq $name "auth-v2" }}
@@ -47,6 +51,9 @@ spec:
         {{- with $.Values.global.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+        {{- if $ca.pem }}
+        checksum/trusted-ca: {{ $ca.pem | sha256sum }}
+        {{- end }}
         checksum/env: {{ $envChecksum }}
         checksum/component-env: {{ include "greptile.componentEnv" (dict "root" $ "name" $name "component" $component) | sha256sum }}
         {{- if $component.secrets }}
@@ -79,6 +86,41 @@ spec:
       {{- with default $.Values.global.affinity $component.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if $mergeRoots }}
+      initContainers:
+        - name: prepare-ca
+          image: {{ include "greptile.componentImage" (dict "root" $ "component" $component) }}
+          imagePullPolicy: {{ default $.Values.global.pullPolicy $component.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          command:
+            - python3
+            - -B
+            - -c
+            - |
+              from pathlib import Path
+              {{- if $python }}
+              import certifi
+              roots = Path(certifi.where())
+              {{- else }}
+              roots = Path("/etc/ssl/certs/ca-certificates.crt")
+              {{- end }}
+              bundle = Path("/etc/greptile-ca/ca.pem")
+              bundle.write_bytes(roots.read_bytes() + b"\n" + Path("/ca-input/ca.pem").read_bytes())
+              bundle.chmod(0o644)
+          volumeMounts:
+            - name: trusted-ca
+              mountPath: /ca-input
+              readOnly: true
+            - name: trusted-ca-bundle
+              mountPath: /etc/greptile-ca
       {{- end }}
       containers:
         - name: {{ $name }}
@@ -117,6 +159,17 @@ spec:
                 name: {{ $secret }}
             {{- end }}
           env:
+            {{- if $ca.pem }}
+            {{- $vars := ternary (list "SSL_CERT_FILE" "REQUESTS_CA_BUNDLE") (list "NODE_EXTRA_CA_CERTS") $python }}
+            {{- if $git }}{{ $vars = append $vars "GIT_SSL_CAINFO" }}{{ end }}
+            {{- range $var := $vars }}
+            {{- if or (hasKey ($component.extraEnv | default dict) $var) (hasKey ($component.componentEnv | default dict) $var) }}
+            {{- fail (printf "Remove the manual %s override from components.%s when enabling customCA.pem" $var $name) }}
+            {{- end }}
+            - name: {{ $var }}
+              value: /etc/greptile-ca/ca.pem
+            {{- end }}
+            {{- end }}
             - name: GREPTILE_INSTANCE_ID
               valueFrom:
                 configMapKeyRef:
@@ -187,6 +240,23 @@ spec:
             {{- if not $omitMount }}
               {{- $renderedMounts = append $renderedMounts $mount }}
             {{- end }}
+          {{- end }}
+          {{- if $ca.pem }}
+            {{- range $vol := $renderedVolumes }}
+              {{- if has $vol.name (list "trusted-ca" "trusted-ca-bundle") }}
+                {{- fail (printf "Volume %s in components.%s is reserved when customCA.pem is enabled" $vol.name $name) }}
+              {{- end }}
+            {{- end }}
+            {{- range $mount := $renderedMounts }}
+              {{- if eq $mount.mountPath "/etc/greptile-ca" }}
+                {{- fail (printf "Remove the manual /etc/greptile-ca mount from components.%s when enabling customCA.pem" $name) }}
+              {{- end }}
+            {{- end }}
+            {{- $renderedVolumes = append $renderedVolumes (dict "name" "trusted-ca" "configMap" (dict "name" (include "greptile.trustedCaName" $))) }}
+            {{- if $mergeRoots }}
+              {{- $renderedVolumes = append $renderedVolumes (dict "name" "trusted-ca-bundle" "emptyDir" (dict)) }}
+            {{- end }}
+            {{- $renderedMounts = append $renderedMounts (dict "name" (ternary "trusted-ca-bundle" "trusted-ca" $mergeRoots) "mountPath" "/etc/greptile-ca" "readOnly" true) }}
           {{- end }}
           {{- if eq $name "jobs" }}
             {{- range $vol := $renderedVolumes }}
