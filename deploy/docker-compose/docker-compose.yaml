@@ -278,6 +278,7 @@ services:
     environment:
       - OTEL_SERVICE_VERSION=${GREPTILE_TAG}
       - PORT=3005
+      - HEADLESS_REVIEW_ROUTING_ENABLED=${HEADLESS_REVIEW_ROUTING_ENABLED:-true}
       - NFS_WORKING_DIR=/mnt/efs
     profiles:
       - greptile
