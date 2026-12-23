@@ -17,7 +17,7 @@ global:
 network:
   appUrl: "https://greptile.local" # https: auth v2 (Hydra) rejects http OAuth redirect URIs
   webhookUrl: "http://greptile.local/webhook"
-  apiUrl: "http://greptile.local/api" # Maybe http://api.greptile.local/
+  apiUrl: "https://api.greptile.local" # Client-facing origin, without a path or trailing slash
   authUrl: "https://auth.greptile.local" # must always be https
   grafanaUrl: "" # bundled o11y Grafana; required when o11y.enabled and ingress.grafana.enabled
 
@@ -158,6 +158,7 @@ features:
   # Required to select the Base, Plus, and Apex review tiers in v5.2-tiers@2.
   feature_flags:
     effort-levels: true
+    auto-base-plus-routing: true
     pr-detail-page: true
     pr-chat-enabled: true
 
@@ -457,7 +458,8 @@ components:
       PORT: "3002"
       APP_URL: "{{ .Values.network.appUrl }}"
       GREPTILE_WEB_URL: "{{ .Values.network.appUrl }}"
-      URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"api\") }}:{{ .Values.components.api.service.port }}"
+      URL: "{{ .Values.network.apiUrl }}"
+      HYDRA_ADMIN_URL: "{{ if .Values.authV2.enabled }}http://{{ include \"greptile.fullname\" . }}-hydra:{{ .Values.authV2.hydra.adminPort }}{{ end }}"
       GREPTILE_WEBHOOK_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"webhook\") }}:{{ .Values.components.webhook.service.port }}/webhook"
       LLM_PROXY_BASE_URL: "http://{{ include \"greptile.componentName\" (dict \"root\" . \"name\" \"llmproxy\") }}:{{ .Values.components.llmproxy.containerPort }}"
       ANALYTICS: "false"
@@ -540,6 +542,7 @@ components:
       ANALYTICS: "false"
       # see docs/configuration/review-variants.md for more details
       REVIEW_WORKFLOW_ROUTING_ENABLED: "{{ .Values.appConfig.reviewWorkflowRoutingEnabled }}"
+      HEADLESS_REVIEW_ROUTING_ENABLED: "{{ .Values.appConfig.reviewWorkflowRoutingEnabled }}"
       DEFAULT_NATIVE_ROUTING_POLICY: "{{ .Values.appConfig.defaultNativeRoutingPolicy }}"
     envFromConfigMap: []
     envFromSecret: []
@@ -709,6 +712,12 @@ ingress:
     # Chunked session cookies exceed nginx's 4k default header buffer.
     nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
     nginx.ingress.kubernetes.io/proxy-buffers-number: "4"
+  # Optional REST and MCP access on network.apiUrl. See docs/configuration/networking.md.
+  api:
+    enabled: false
+    tls:
+      enabled: false
+      secretName: ""
   web:
     enabled: true
     host: ""
