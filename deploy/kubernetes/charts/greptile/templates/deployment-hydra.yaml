@@ -170,8 +170,8 @@ spec:
     {{- include "greptile.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: hydra
 ---
-# The admin API (token introspection, consent, client management) is unauthenticated;
-# only auth-v2 may reach it. The public port stays open for the ingress and services.
+# Hydra admin is unauthenticated. Only auth-v2 and the API (token introspection)
+# in this release may reach the admin port.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -195,6 +195,12 @@ spec:
             matchLabels:
               {{- include "greptile.selectorLabels" . | nindent 14 }}
               app.kubernetes.io/component: auth-v2
+        {{- if .Values.components.api.enabled }}
+        - podSelector:
+            matchLabels:
+              {{- include "greptile.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: api
+        {{- end }}
       ports:
         - port: {{ .Values.authV2.hydra.adminPort }}
           protocol: TCP

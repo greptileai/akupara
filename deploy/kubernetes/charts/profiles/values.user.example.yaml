@@ -9,7 +9,7 @@ global:
 network:
   appUrl: "https://greptile.local" # must be https with auth v2
   webhookUrl: "http://greptile.local/webhook"
-  apiUrl: "http://greptile.local/api" # Maybe http://api.greptile.local/
+  apiUrl: "https://api.greptile.local" # Client-facing origin, without a path or trailing slash
   authUrl: "https://auth.greptile.local" # must be https
   # grafanaUrl: "http://grafana.greptile.local" # required when o11y.enabled, unless ingress.grafana.enabled=false
 

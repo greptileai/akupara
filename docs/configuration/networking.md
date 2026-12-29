@@ -128,19 +128,40 @@ In `charts/profiles/values.user.yaml`:
 network:
   appUrl: "https://greptile.example.com"
   webhookUrl: "https://greptile.example.com/webhook"
-  apiUrl: "https://greptile.example.com/api"
+  apiUrl: "https://api.greptile.example.com"
   authUrl: "https://auth.greptile.example.com" # must be https
 ```
 
 `network.authUrl` is the OIDC issuer for auth v2 (the default auth mode) and must be https. The web and api pods call it server-side for token exchange and JWKS, so the auth ingress must serve a certificate they trust (`ingress.auth.tls`, or a private CA per [Custom certificate authorities](#custom-certificate-authorities)). `network.appUrl` must also be https under auth v2: Hydra rejects http OAuth redirect URIs on any host other than `localhost`, so serve the web host over TLS too (`ingress.web.tls`, or a TLS proxy in front of the ingress). Set `authV2.enabled: false` for legacy auth.
 
-The chart creates three Ingress resources when `ingress.enabled` is true:
+With `ingress.enabled` set to `true`, the chart enables these routes by default with auth v2.
 
 - **Web** — host and path default from `network.appUrl`. When the API service is enabled, the exact path `/v1/pr-chat/socket` on this host routes to the API for PR Chat.
 - **Auth** — host and path default from `network.authUrl`
 - **Webhook** — host and path default from `network.webhookUrl`
 
 Install an ingress controller before deploying. Greptile does not install one. See [Kubernetes install](../installation/kubernetes.md).
+
+### Optional REST API and MCP ingress
+
+To let clients reach Greptile, point a dedicated DNS name at your ingress controller. Set `network.apiUrl` to its HTTPS origin without a path or trailing slash. Keep the Web and Worker `GREPTILE_API_URL` values on the internal service. To let Greptile reviews query a server you operate, see [Custom MCP](custom-mcp.md).
+
+```yaml
+network:
+  apiUrl: "https://api.greptile.example.com"
+ingress:
+  api:
+    enabled: true
+    tls:
+      enabled: true
+      secretName: greptile-api-tls
+```
+
+Leave `ingress.api.enabled` off if you manage your own gateway. Forward the [REST, MCP and discovery paths](../../deploy/kubernetes/charts/greptile/templates/ingress-api.yaml) unchanged to the API service (default `greptile-api:3002`). Preserve the Authorization header and allow streaming. Restrict access to trusted networks. Keep the PR Chat socket on the Web host.
+
+API keys work with the REST API and `/mcp`. OAuth clients, including the read-only `/mcp/reviews?tenant=<tenant-id>` endpoint, require auth v2. The API uses the internal Hydra admin port for token introspection. Keep that port private and use a network plugin that enforces the chart’s NetworkPolicy. Hydra grants full admin access to callers on that port.
+
+Verify `GET /v1/openapi.json` returns the API specification. With auth v2, check `GET /.well-known/oauth-protected-resource/mcp` returns the external API origin followed by `/mcp` and your auth issuer. Sign in with an MCP client and list tools to verify token validation.
 
 ### Ingress hosts and TLS
 

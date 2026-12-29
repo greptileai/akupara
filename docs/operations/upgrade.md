@@ -10,6 +10,14 @@ Check the release notes for the target tag before upgrading. Release notes list 
 
 Before rolling out the [new review UI](https://www.greptile.com/blog/code-review-is-evolving), follow [Update an existing GitHub App for the review UI](../configuration/github_app_creation.md#update-an-existing-github-app-for-the-review-ui). This applies to both Docker Compose and Kubernetes. The app needs additional permissions and webhook subscriptions, and existing installations need owner approval. A Greptile upgrade does not grant them automatically.
 
+## Auto Mode, API and MCP
+
+Use the updated Helm chart or merge the new `gpt-6-luna` route from [the Compose proxy config](../../deploy/docker-compose/llmproxy-config.yaml) and add `"auto-base-plus-routing":true` to your existing `FEATURE_FLAGS_JSON`. Keep your other overrides. See [Auto Mode](../configuration/review-variants.md#auto-mode).
+
+For Plus and Apex reviews through the API or CLI, update the Helm chart or `docker-compose.yaml`. If you maintain your own worker configuration, set both `REVIEW_WORKFLOW_ROUTING_ENABLED=true` and `HEADLESS_REVIEW_ROUTING_ENABLED=true`.
+
+For Kubernetes API and MCP clients, check [the API origin and ingress](../configuration/networking.md#optional-rest-api-and-mcp-ingress) before upgrading. Reconnect OAuth clients if the audience changes. Update MCP clients to use `create_code_review` in place of `trigger_code_review`, UUIDs for review lookups and cursor pagination for lists. [Custom MCP for review context](../configuration/custom-mcp.md) is a separate opt-in beta.
+
 ## PR Chat
 
 PR Chat opens a WebSocket at `/v1/pr-chat/socket` on the same host as the dashboard, even if you have a separate API hostname.

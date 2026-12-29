@@ -1,0 +1,48 @@
+{{- if and .Values.ingress.enabled .Values.ingress.api.enabled .Values.components.api.enabled .Values.components.api.service.enabled }}
+{{- $url := .Values.network.apiUrl }}
+{{- if not (regexMatch "^https://[a-z0-9][a-z0-9.-]*[a-z0-9](:[0-9]+)?$" $url) }}
+{{- fail "ingress.api requires network.apiUrl to be an HTTPS origin without a path or trailing slash" }}
+{{- end }}
+{{- $host := regexFind "^[^:]+" (trimPrefix "https://" $url) }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "greptile.fullname" . }}-api
+  labels:
+    {{- include "greptile.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          {{- /* Keep internal API routes private. ingress-nginx requires ImplementationSpecific for dotted paths. */}}
+          {{- $routes := dict
+              "Prefix" (list "/v1/code-reviews" "/v1/custom-rules" "/v1/repositories" "/v1/invitations")
+              "Exact" (list "/v1/findings" "/v1/review-settings" "/v1/namespaces" "/v1/members"
+                            "/v1/whoami" "/v1/me" "/mcp" "/mcp/reviews")
+              "ImplementationSpecific" (list "/v1/openapi.json" "/.well-known/greptile-deployment"
+                            "/.well-known/oauth-protected-resource" "/.well-known/oauth-protected-resource/mcp"
+                            "/.well-known/oauth-protected-resource/mcp/reviews") }}
+          {{- range $type, $paths := $routes }}
+          {{- range $path := $paths }}
+          - path: {{ $path }}
+            pathType: {{ $type }}
+            backend:
+              service:
+                name: {{ include "greptile.componentName" (dict "root" $ "name" "api") }}
+                port:
+                  number: {{ $.Values.components.api.service.port }}
+          {{- end }}
+          {{- end }}
+  {{- if .Values.ingress.api.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ $host | quote }}
+      secretName: {{ required "ingress.api.tls.secretName is required when API TLS is enabled" .Values.ingress.api.tls.secretName | quote }}
+  {{- end }}
+{{- end }}

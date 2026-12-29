@@ -56,6 +56,24 @@
         }
       ]
     },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "api": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "tls": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "secretName": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
     "network": {
       "type": "object",
       "required": ["appUrl", "webhookUrl"],
