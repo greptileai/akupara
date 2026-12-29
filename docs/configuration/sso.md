@@ -133,7 +133,7 @@ Choose how people get team access in **Settings → Organization → Enterprise 
 
 1. Complete SAML setup and verify sign-in for the organization.
 2. Use the bundled `greptileai/polis` image. The pinned release supports `linux/amd64`. The upstream `boxyhq/jackson:26.2.0` image can silently drop group membership updates. When upgrading, remove old image overrides, preserve the database and secrets, and verify Docker Hub access or mirror the pinned image in your registry. In Helm, use `global.imagePullSecrets` for registry credentials and `components.jackson.image.repository` for a mirror.
-3. Check that your identity provider, `web`, and `jobs` can reach the Polis HTTPS URL (`saml.externalUrl` in Helm or `AUTH_BOXYHQ_URL` in Compose). Restrict access to the admin console.
+3. Check that your identity provider, `web`, and `jobs` can reach the Polis HTTPS URL (`saml.externalUrl` in Helm or `AUTH_BOXYHQ_URL` in Compose). If you set an [internal URL](#put-polis-behind-a-login-proxy), `web` and `jobs` need to reach that one instead. Restrict access to the admin console.
 4. Set a nonempty `AUTH_BOXYHQ_API_KEY` for `web` and `jobs`. Both deployment methods pass it to Polis as `JACKSON_API_KEYS`. Verify that Polis can POST to `/api/scim/events` on your Greptile web origin (`network.appUrl` or `APP_URL`).
 
 ### Enable provisioning
@@ -175,3 +175,18 @@ As an organization admin, open **Settings → Organization → Enterprise SSO �
 3. If changes are missing, confirm the provider has pushed them or wait for the next Google poll. **Sync now** reconciles what Polis has received. Check **Last sync failed** and the `web` and `jobs` logs for errors. To change the hourly reconciliation schedule, set `SCIM_RECONCILE_CRON` on `jobs` (default `23 * * * *`).
 
 **Disconnect** stops future synchronization and leaves existing access in place. Reconnecting a SCIM directory issues a new URL and token. Update both in the identity provider.
+
+## Put Polis Behind a Login Proxy
+
+A proxy that requires a login on the public Polis host, such as Google IAP, also blocks the calls Greptile's own servers make to Polis. Give Greptile a second address that skips the proxy:
+
+| | Docker Compose | Kubernetes |
+| --- | --- | --- |
+| Public URL, for browsers | `AUTH_BOXYHQ_URL="https://sso.example.com"` | `saml.externalUrl: "https://sso.example.com"` |
+| Internal URL, for Greptile's servers | `AUTH_BOXYHQ_INTERNAL_URL="http://saml-jackson:5225"` | `saml.internalUrl: "http://greptile-jackson:5225"` |
+
+The Kubernetes host is the name of the Polis Service, which depends on your Helm release name. Find yours with `kubectl get service -l app.kubernetes.io/component=jackson`. Leave the internal URL empty to use the public URL for both.
+
+Before you turn on the proxy, upgrade to a release whose notes list `AUTH_BOXYHQ_INTERNAL_URL`. Older images ignore it and keep calling the public URL, so sign-in would fail.
+
+If you connect a SCIM directory, let `/api/scim/*` through the proxy. Your identity provider's servers call it and can't pass the login. Polis checks their bearer token.
