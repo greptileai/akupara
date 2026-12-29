@@ -141,6 +141,8 @@ On `helm upgrade`, a pod restarts when an env or secret value it gets from your 
 
 The `worker` deployment runs privileged with `SYS_ADMIN` and a `/sys/fs/cgroup` mount so review sandboxing can work. Clusters with restrictive pod security policies must allow this.
 
+For releases that support Kubernetes sandboxes, set `components.worker.extraEnv.REVIEW_BACKEND` to `kubernetes` after configuring the sandbox orchestrator, T-Rex template, and workflow. The chart passes the same backend to `web` so the review page can offer T-Rex across the instance. This setting does not provision sandboxes or turn on automatic T-Rex runs.
+
 ### Bundled database defaults
 
 The chart includes PgBouncer with transaction pooling and basic timeout protections, plus a Postgres `idle_in_transaction_session_timeout` of `5min`. These are sensible defaults for fresh installs; they do not replace backups, monitoring, or capacity planning.

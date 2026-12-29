@@ -31,4 +31,24 @@ if [[ "$moved" != "Deployment greptile-worker checksum/component-env:" ]]; then
   exit 1
 fi
 
+check_web_backend() {
+  local expected="$1" actual
+  shift
+  actual="$(helm template greptile "$CHART_DIR" -f "$PROFILES_DIR/values.user.example.yaml" \
+    --show-only templates/deployment-components.yaml "$@" | awk '
+      /^  name: / { web = ($2 == "greptile-web") }
+      web && /- name: REVIEW_BACKEND$/ { getline; print $2 }
+    ')"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "Expected web REVIEW_BACKEND ${expected:-unset}, got ${actual:-unset}"
+    exit 1
+  fi
+}
+
+worker_backend="components.worker.extraEnv.REVIEW_BACKEND=kubernetes"
+check_web_backend ''
+check_web_backend '"kubernetes"' --set-string "$worker_backend"
+check_web_backend '"bwrap"' --set-string "$worker_backend" --set-string components.web.extraEnv.REVIEW_BACKEND=bwrap
+check_web_backend '""' --set-string "$worker_backend" --set-string components.web.extraEnv.REVIEW_BACKEND=
+
 echo "Helm validation passed"
