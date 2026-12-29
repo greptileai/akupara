@@ -1,0 +1,19 @@
+{{- $ca := .Values.customCA | default dict }}
+{{- if $ca.pem }}
+{{- if or (gt (len $ca.pem) 122880) (not (regexMatch `^(\s*-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----\s*)+$` $ca.pem)) }}
+{{- fail "customCA.pem must contain only PEM CA certificates (maximum 120 KiB). Never include private keys." }}
+{{- end }}
+{{- range $namespace := uniq (compact (list .Release.Namespace $ca.sandboxNamespace)) }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "greptile.trustedCaName" $ }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "greptile.labels" $ | nindent 4 }}
+data:
+  ca.pem: |
+    {{- $ca.pem | trim | nindent 4 }}
+{{- end }}
+{{- end }}

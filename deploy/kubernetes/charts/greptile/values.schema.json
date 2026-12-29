@@ -3,6 +3,14 @@
   "type": "object",
   "required": ["global", "secrets", "components", "hatchet", "network"],
   "properties": {
+    "customCA": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pem": { "type": "string" },
+        "sandboxNamespace": { "type": "string", "maxLength": 63, "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" }
+      }
+    },
     "global": {
       "type": "object",
       "required": ["registry", "tag"],

@@ -200,7 +200,31 @@ What each setting does:
 
 ### Kubernetes
 
-Store the CA, and the combined bundle if `llmproxy` needs it, in a ConfigMap in the Greptile release namespace:
+For a single trust bundle, add `--set-file customCA.pem=./ca.pem` to your normal Helm install or upgrade.
+Use a PEM file containing only the public certificates of trusted private CAs, up to 120 KiB. Never include a
+private key. For example, combine the issuers of your Git server, registry and S3 endpoint with
+`cat git-ca.pem registry-ca.pem storage-ca.pem > ca.pem`. Make sure each file ends with a newline.
+All configured clients trust all issuers in this file. Server hostname and certificate validation still apply.
+
+Helm mounts the bundle in the application Pods and keeps the existing public roots. The worker, chunker and
+LLM proxy use their own images to combine the private and public roots at startup. Supply the file on subsequent
+upgrades too. Changing its contents rolls the application Pods.
+
+If you run the sandbox orchestrator separately, set `customCA.sandboxNamespace` to the existing namespace where
+it creates Pods if different from the release namespace. Helm needs permission to manage ConfigMaps there.
+Set `ONPREM=true` on an orchestrator version supporting the top-level `extraCaConfigMap` field, then set
+`"extraCaConfigMap": "greptile-trusted-ca"` in its `config.json` for a release named `greptile` and restart it.
+For other releases use the chart's full name (up to 52 characters) followed by `-trusted-ca`. Newly created sandbox and build Pods
+pick up the bundle. Replace running Pods after rotation. Kubernetes nodes must already trust the registry for
+image pulls. This option does not change Docker daemon trust, registry credentials or network access.
+
+#### Existing manual configuration
+
+Existing deployments can keep their manual configuration with `customCA.pem` empty. To switch, reuse your current
+`ca.pem`, remove the manual CA environment variables, volumes and mounts from your values in the same upgrade,
+and leave unrelated settings intact. The chart creates its own ConfigMap and leaves `greptile-custom-ca` alone.
+
+For manual setup, store the CA, and the combined bundle if `llmproxy` needs it, in a ConfigMap in the Greptile release namespace:
 
 ```bash
 roots=/etc/ssl/certs/ca-certificates.crt

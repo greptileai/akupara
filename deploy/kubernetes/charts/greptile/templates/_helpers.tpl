@@ -15,6 +15,10 @@
 {{- end -}}
 {{- end -}}
 
+{{- define "greptile.trustedCaName" -}}
+{{- printf "%s-trusted-ca" (include "greptile.fullname" . | trunc 52 | trimSuffix "-") -}}
+{{- end -}}
+
 {{- define "greptile.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
