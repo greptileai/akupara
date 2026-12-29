@@ -190,6 +190,7 @@ env:
     GREPTILE_AUTH_V2_URL: "{{ .Values.network.authUrl }}"
     HYDRA_ISSUER_URL: "{{ .Values.network.authUrl }}"
     AUTH_BOXYHQ_URL: "{{ .Values.saml.externalUrl }}"
+    AUTH_BOXYHQ_INTERNAL_URL: "{{ .Values.saml.internalUrl }}"
     # Keep web and jobs in sync. See docs/configuration/sso.md before enabling.
     DIRECTORY_SYNC_ENABLED: "false"
     DIRECTORY_GROUP_MAPPING_ENABLED: "false"
@@ -263,6 +264,8 @@ llm:
 saml:
   enabled: false
   externalUrl: "http://saml-jackson:5225"
+  # Where Greptile's servers call Polis. Empty uses externalUrl.
+  internalUrl: ""
   hostUrl: ""
   idpEnabled: "true"
   dbSsl: "false"
