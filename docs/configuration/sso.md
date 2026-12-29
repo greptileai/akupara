@@ -183,8 +183,10 @@ A proxy that requires a login on the public Polis host, such as Google IAP, also
 | | Docker Compose | Kubernetes |
 | --- | --- | --- |
 | Public URL, for browsers | `AUTH_BOXYHQ_URL="https://sso.example.com"` | `saml.externalUrl: "https://sso.example.com"` |
-| Internal URL, for Greptile's servers | `AUTH_BOXYHQ_INTERNAL_URL="http://saml-jackson:5225"` | `saml.internalUrl: "http://<release>-jackson:5225"` |
+| Internal URL, for Greptile's servers | `AUTH_BOXYHQ_INTERNAL_URL="http://saml-jackson:5225"` | `saml.internalUrl: "http://greptile-jackson:5225"` |
 
-Leave the internal URL empty to use the public URL for both.
+The Kubernetes host is the name of the Polis Service, which depends on your Helm release name. Find yours with `kubectl get service -l app.kubernetes.io/component=jackson`. Leave the internal URL empty to use the public URL for both.
+
+Before you turn on the proxy, upgrade to a release whose notes list `AUTH_BOXYHQ_INTERNAL_URL`. Older images ignore it and keep calling the public URL, so sign-in would fail.
 
 If you connect a SCIM directory, let `/api/scim/*` through the proxy. Your identity provider's servers call it and can't pass the login. Polis checks their bearer token.
